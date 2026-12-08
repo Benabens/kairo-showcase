@@ -1,0 +1,77 @@
+[project]
+name = "kairo-scraper"
+version = "0.1.0"
+description = "Kairo — scraper d'opportunités (stages, jobs, hackathons, confs, programmes) : sources → règles → scoring LLM → Supabase."
+requires-python = ">=3.12"
+dependencies = [
+    "python-jobspy>=1.1.82",
+    "pyyaml>=6.0.2",
+    "anthropic>=0.69",
+    "supabase>=2.31.0",
+    "python-dotenv>=1.2.2",
+    "httpx>=0.28.1",
+    "psycopg[binary]>=3.2",
+    "playwright>=1.63.0",
+    "cryptography>=50.0.0",
+    "sentry-sdk>=2.40,<3",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.6.0",
+    "pytest>=8.3",
+]
+
+[tool.uv]
+package = false
+# Planchers = versions CORRIGÉES des dépendances transitives signalées par pip-audit
+# (relevé du 04/10/2026). markdownify reste à 0.13.1, imposé par python-jobspy.
+constraint-dependencies = [
+    "cryptography>=50.0.0",
+    "h2>=4.4.1",
+    "pyjwt>=2.15.0",
+    "soupsieve>=2.9.0",
+    "urllib3>=2.8.0",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff.lint.per-file-ignores]
+# Rapport Markdown : longues chaînes de gabarit, lisibles telles quelles.
+"requirements_report.py" = ["E501"]
+# Prompt de la Capture : miroir ligne à ligne de app/src/lib/reseau/capture.ts, une règle par ligne.
+"capture_extract.py" = ["E501"]
+# Exercices inventés sur le modèle des miens : prompt et messages lisibles ligne à ligne.
+"practice_variants.py" = ["E501"]
+# Prompt des Échéances : une règle par ligne, lisible telle quelle.
+"agenda_extract.py" = ["E501"]
+# Prompt de « Mon CV » : une règle par ligne ; ses tests et ses tests SQL, une requête par ligne.
+"cv_sheet.py" = ["E501"]
+"tests/test_cv_sheet.py" = ["E501"]
+"tests/test_cv_prep_db.py" = ["E501"]
+"tests/test_cv_sheet_rest.py" = ["E501"]
+# Consignes du Jury de « Mon CV » : une règle par ligne ; ses tests, un cas par ligne.
+"cv_jury.py" = ["E501"]
+"tests/test_cv_jury.py" = ["E501"]
+"tests/test_cv_jury_db.py" = ["E501"]
+"tests/test_cv_jury_rest.py" = ["E501"]
+# Discussion d'une ligne de « Mon CV » (02/11) : consignes une règle par ligne ; ses tests, un cas
+# par ligne, et les tests SQL, une requête par ligne.
+"cv_chat.py" = ["E501"]
+"tests/test_cv_chat.py" = ["E501"]
+"tests/test_cv_jury_v3.py" = ["E501"]
+"tests/test_cv_discussion_db.py" = ["E501"]
+# Tests SQL « plusieurs comptes » : une requête par ligne, lisible et cherchable telle quelle.
+"tests/test_tenancy_db.py" = ["E501"]
+"tests/test_tenancy_transition_db.py" = ["E501"]
+"tests/test_tenancy_rest.py" = ["E501"]
+# Banc des 30 formulaires : de vrais libellés de formulaires, un par ligne.
+"tests/test_sources_db.py" = ["E501"]

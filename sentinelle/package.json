@@ -1,0 +1,32 @@
+{
+  "name": "kairo-sentinelle",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sentinelle : parcours synthétiques de Kairo en prod, toutes les heures (service cron Railway kairo-sentinelle, docs/SENTINELLE.md).",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json",
+    "start": "node dist/main.js",
+    "run:local": "node --env-file=.env --import tsx src/main.ts",
+    "test": "tsx --test 'src/**/*.test.mts'",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
+    "lint": "biome check src",
+    "format": "biome check --write src",
+    "verify": "npm run typecheck && npm run lint && npm test && npm run build"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.12.3",
+    "@supabase/supabase-js": "^2.110.7",
+    "aws4fetch": "^1.0.20",
+    "playwright": "1.63.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.3",
+    "@types/node": "^22.19.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.7.3"
+  }
+}

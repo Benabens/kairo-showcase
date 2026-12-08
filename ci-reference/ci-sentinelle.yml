@@ -1,0 +1,45 @@
+# CI de la sentinelle (sentinelle/) — typecheck, biome, tests (dont le faux scanner dans un vrai
+# Chromium, contre un faux Kairo local), build. Aucun secret, aucun réseau vers la prod.
+# Pas sur une PR en brouillon (le passage « prête » la lance), pas sur un push de main, jamais
+# pour la seule doc. Lancement à la main : `gh workflow run ci-sentinelle.yml --ref <branche>`.
+name: CI · Sentinelle
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "sentinelle/**"
+      - ".github/workflows/ci-sentinelle.yml"
+      - "!**/*.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-sentinelle-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sentinelle:
+    name: Sentinelle · typecheck + biome + tests + build
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+        working-directory: sentinelle
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: sentinelle/package-lock.json
+      - name: Dépendances
+        run: npm ci
+      - name: Chromium (même version que le paquet playwright)
+        run: npx playwright install --with-deps chromium
+      - name: Vérification (typecheck, biome, tests, build)
+        run: npm run verify

@@ -1,0 +1,79 @@
+# CI du serveur MCP (mcp/) — typecheck, biome, tests (dont les suites de conformance 2025-11-25
+# et 2026-07-28 sur stdio et HTTP réels), build. Aucun secret, aucun réseau : faux Supabase,
+# JWKS local. Les tests SQL des migrations 181 / 186 sont ignorés ici (sans KAIRO_TEST_DB_URL).
+# Pas sur une PR en brouillon (le passage « prête » la lance), pas sur un push de main (la PR
+# a déjà testé le résultat de la fusion), jamais pour la seule doc. Lancement à la main
+# possible (`gh workflow run ci-mcp.yml --ref <branche>`). Conformance : mcp/docs/conformance.md.
+name: CI · MCP
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "mcp/**"
+      - ".github/workflows/ci-mcp.yml"
+      # Code de l'app dont le MCP garde une copie versionnée (témoins : src/kairo/prep.test.mts,
+      # src/kairo/rattachement.test.mts, src/kairo/saisie.test.mts) : un changement ici sans
+      # `npm run sync:*` doit casser la CI. Le témoin `rattachement.test.mts` vérifie que cette liste
+      # couvre tout ce que les copies `sync:link` et `sync:interviews` regroupent ; `src/kairo/cv.test.mts`,
+      # ce que `sync:cv` regroupe (Mon CV : fiche, jury, PDF adapté).
+      - "app/src/lib/prep/data/**"
+      - "app/src/lib/interviews/link.ts"
+      - "app/src/lib/interviews/outcome.ts"
+      - "app/src/lib/interviews/input.ts"
+      - "app/src/lib/interviews/model.ts"
+      - "app/src/lib/interviews/captures.ts"
+      - "app/src/lib/step-plan.ts"
+      - "app/src/lib/timeline.ts"
+      - "app/src/lib/dossier.ts"
+      - "app/src/lib/types.ts"
+      - "app/src/lib/constants.ts"
+      - "app/src/lib/user.ts"
+      - "app/src/lib/agenda/**"
+      - "app/src/lib/cv/fiche.ts"
+      - "app/src/lib/cv/sheet.ts"
+      - "app/src/lib/cv/adapt.ts"
+      - "app/src/lib/cv/pdf.ts"
+      - "app/src/lib/cv/entry.ts"
+      - "app/src/lib/cv/numbers.ts"
+      - "app/src/lib/cv/split.ts"
+      # Entraînement (sync:training, témoin src/kairo/entrainement.test.mts) : moteur FSRS, questions
+      # vues en vrai, vocabulaire des compétences, veille.
+      - "app/src/lib/training/**"
+      - "app/src/lib/questions/tags.ts"
+      - "app/src/lib/leviers/veille.ts"
+      - "app/src/lib/leviers/demand.ts"
+      # Témoin partagé worker ↔ MCP des masques (notes scolaires, coordonnées) : src/kairo/cv-mask.test.mts.
+      - "scraper/tests/fixtures/cvjury/masks.json"
+      - "!**/*.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-mcp-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mcp:
+    name: MCP · typecheck + biome + tests + build
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+        working-directory: mcp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          # engines : >=20.11 ; l'image de prod (deploy/Dockerfile) est en Node 22.
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mcp/package-lock.json
+      - name: Dépendances
+        run: npm ci
+      - name: Vérification (typecheck, biome, tests, build)
+        run: npm run verify
